@@ -22,6 +22,12 @@ Book's list names the same gap, its number is given, so the core session fixes i
 | 10 | A format can't say it only takes files it accepts | Reading, stage 5 | No format; .bib in from the dock |
 | 11 | A plugin can't set a room's mode; a small room keeps one | Reading, stage 6 | New library is 2 × 2, its mode from a .traum |
 | 12 | A file picked before can't be read again by its path | Reading, 0.7 (text reader) | Pick the book once per session |
+| 18 | No draft for a thought opened again, so nothing makes room as it grows | Book 0.5.2 (`live.js`) | Book moves the drawn nodes itself |
+| 19 | Enter after a thought opened again starts the next one loose | Book 0.5.2 (`editor.js`) | Book chooses the paragraph for that key |
+| 20 | A redraw while writing paints a box that is not on the canvas | Book 0.5.2 (`live.js`) | Book marks each box being written in |
+
+18 to 20 are Book's numbers (its README and code say "core gap 18"); they are not the open-core
+audit's G18 (per-plugin speed accounting). 13 to 17 were never used.
 
 **Status (24 Nov 2026, app 1.1.4).** Read against the philosophy (six tables, a rule a pure
 function of them, the rooms page's own rules) and fixed where they fit:
@@ -38,6 +44,30 @@ function of them, the rooms page's own rules) and fixed where they fit:
   and `ui.zoom.go` to bring the open source into view. And 11's second half, Tab between
   "sibling" modes in a small room: one mode for a small room is the rooms page's rule; two faces
   of one rule are a room setting (a thin rule's `toggle`).
+
+**Status (4 Dec 2026, app 1.1.7).** Every gap still open was read again against the same
+philosophy:
+
+- **Fixed:** 12 (`ui.files.read(path)`: only a file `open` picked on this computer, refused in a
+  browser, nothing kept and nothing in the tables; #324 had fixed the audit's G12 instead, so
+  this one was still open), 18 (`reads.marks.draft(context, { opened: true })` gives a thought
+  opened again, `{ text, mark, height? }`; opt-in, so no rule sees anything new unless it asks),
+  19 (a thought opened again and kept with Enter is the one the next goes on from, for a rule with
+  `land()` as for `goOn`), 20 (`patchChildren` always puts in the fresh node holding the box being
+  written in).
+- **Still left out on purpose:** 4 and 11's second half, for the reasons above: both would put
+  session state into what a rule draws, or undo the rooms page's one-mode rule for a small room.
+  Nothing since has changed that: the columns and `ui.zoom.go`, and a thin rule's `toggle`, still
+  do the job.
+- **Left as it is:** 3's two edges. A dropped file has no path (giving one would let any dropped
+  file be reached later, past the "only what `open` picked" rule), and `show` takes no page (no
+  Windows viewer takes one in the same way; a plugin can say the page in words).
+- **Done already:** stage 0's speed harness flag (`tests/speed.mjs --plugin … --world …`, run on
+  every PR for each plugin shipped apart).
+- **For the plugins:** Book can drop its workarounds for 18 to 20 (`live.js` moving drawn nodes
+  and marking boxes, `editor.js` choosing the paragraph after Enter) in a release that needs app
+  1.1.7; its rule lays an opened paragraph out at `draft.height`. Reading notes 0.7 already reads
+  the book with `ui.files.read` once it is there.
 
 1 to 5 matter most: 1 and 2 because two plugins scrape the same markup and break together, 3
 because it is the jump readers feel most, 4 because it is the plan's canvas, 5 because it costs
@@ -200,3 +230,24 @@ file `open` picked on this computer, refused in a browser, nothing kept by the a
 still checks the hash against the source's before it shows a page. Fallback (0.7): pick the book
 once per session (Book › Open the book…; the same file is checked by its hash). 0.7 uses
 `ui.files.read` as soon as it is there, with no change to the plugin.
+
+## 18. No draft for a thought opened again (Book 0.5.2)
+
+Writing inside a kept paragraph, `reads.marks.draft` was `null` (a thought opened again is a mark
+already), so the rule laid it out by its kept words and the room drew its growing box from its
+middle, over the lines above and below. Book's `live.js` moved what was drawn below it for as
+long as the words were written. Fixed in 1.1.7: `reads.marks.draft(context, { opened: true })`
+gives `{ text, mark, height? }`, and the room lays such a rule's room out again as the box grows.
+
+## 19. Enter after a thought opened again starts the next one loose (Book 0.5.2)
+
+In a rule with `land()`, the next thought is written after the one kept just before, but not after
+a thought opened again and kept with Enter: it started loose, under the last page. Fixed in 1.1.7:
+the room goes on from it, as from one just kept.
+
+## 20. A redraw while writing paints a box that is not on the canvas (Book 0.5.2)
+
+A rule that reads the draft has the room drawn again as the box grows; the patch kept every node
+drawn exactly as before, the box being written in too, and the room went on painting the new box,
+never shown, so the words stopped after a letter or two. Fixed in 1.1.7: the fresh node holding
+the box being written in always goes in.
