@@ -236,6 +236,12 @@ else the value for new rooms, else the default): `arrange(reads, context, settin
 its box's height in world units), frozen, or `null`. It is for `arrange`, to leave room for the new
 thought (a column that grows as the words wrap): never a mark, never in the tables, never saved. A
 rule whose `arrange` read it is laid out again when the draft's box grows or shrinks, not at every key.
+Since 1.1.7, `reads.marks.draft(context, { opened: true })` also gives a thought opened again to
+write in (a triple-click, the caret running on into it), as `{ text, mark, height? }`: `mark` is that
+thought, `height` its box's height now. A rule that lays the mark out by that height makes room
+as it grows (and the room lays it out again as the box grows, as for a new thought); the room
+draws the box at the mark's place. Without `{ opened: true }` a thought opened again is no draft,
+as before.
 
 The read half, as handed to `arrange`, a link kind's `admit` and every view:
 `marks` get, in, ofKind, text, search, draft (since 1.1.1) · `places` of, home, in, loose, position · `links` get,
