@@ -230,6 +230,15 @@ export function installEditor(t) {
   t.ui.text.on?.((c) => { if (pending && !c) setTimeout(() => { if (pending && !t.ui.text.caret()) pending = null; }, 50); });
   cmd({ id: 'book.paste-writing', keys: ['Ctrl+Shift+V'], zone: 'editing', words: 'paste as paragraphs after this one',
     when: () => inBook(), run: () => pasteFromClipboard(caret()?.mark || chosen()) });
+  // A new line inside the paragraph (verse, an address, a letter's sign-off): the words go on
+  // on the next line of the same paragraph, never a thought started afresh somewhere else in the
+  // room (the room's Ctrl+Enter, a new train, would land it outside the book). Enter keeps it.
+  cmd({ id: 'book.line-break', keys: ['Ctrl+Enter', 'Shift+Enter'], zone: 'editing', words: 'a new line inside this paragraph (Enter keeps it)',
+    when: () => inBoth() && !!caret(),
+    run: () => {
+      const c = caret();
+      if (t.ui.text.replace(c.mark, c.from, c.to, '\n')?.ok !== false) t.ui.text.select(c.from + 1);
+    } });
 
   const pasteFromClipboard = async (anchor) => {
     let words = '';
@@ -249,6 +258,12 @@ export function installEditor(t) {
   // kept elsewhere; after Enter in a slot, the room's box is the slot after the paragraph kept.
   let live = null; // the room whose chosen slot counts, or null
   let quiet = false; // our own choice of the anchor: not the person's
+  // Enter keeping a paragraph written in again (a triple-click, or the caret running on into it):
+  // the room goes on from it only for a rule that goes on from a thought (core gap 19), so the
+  // next words would start loose, under the last page, out of sight. The paragraph is chosen for
+  // the moment the next key begins one, as a slot's anchor is, so it is drawn under it and lands
+  // right after it. Forgotten on a press, a choice, or the caret anywhere else.
+  let goOn = null; // { room, mark }
   const flag = () => {
     if (typeof document === 'undefined') return;
     for (const n of document.querySelectorAll('.room')) n.setAttribute('data-book-slot', live && live === room() ? 'on' : 'off');
@@ -261,11 +276,22 @@ export function installEditor(t) {
   };
   const onKey = (e) => {
     try {
+      if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && !e.defaultPrevented) {
+        const c = inBook() ? caret() : null;
+        goOn = c?.mark ? { room: room(), mark: c.mark } : null;
+        return;
+      }
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.key?.length !== 1 || e.key === ' ') return;
-      if (e.target?.closest?.('input, textarea, select, button, [contenteditable], dialog') || document.querySelector('dialog[open]')) return;
+      if (document.querySelector('dialog[open]')) return;
       if (!inBook() || chosen() || caret()) return;
+      if (e.target?.closest?.('input, select, button, [contenteditable], dialog') || (e.target?.closest?.('textarea') && !e.target.matches('.room-input'))) return;
       const r = room();
-      if (live !== r) return;
+      if (live !== r) {
+        const g = goOn;
+        goOn = null;
+        if (g && g.room === r && t.marks.get(g.mark)) { quiet = true; try { t.ui.choose([g.mark]); } finally { quiet = false; } }
+        return;
+      }
       const s = chosenSlot(r);
       if (!s) return;
       begun.set(r, { join: s.slot.join, at: s.slot.at });
@@ -274,6 +300,7 @@ export function installEditor(t) {
   };
   const onPress = (e) => {
     try {
+      goOn = null;
       if (e.button !== 0 || !e.target?.closest) return;
       const node = e.target.closest(`.room[data-mode="${RULE}"] .room-cell-${SLOT}`);
       if (!node) return;
@@ -284,7 +311,8 @@ export function installEditor(t) {
       if (node.classList.contains('chosen') && !caret() && !e.shiftKey && !e.ctrlKey && !e.metaKey) e.stopPropagation();
     } catch { /* switched off */ }
   };
-  t.ui.chosen.on?.((c) => { if (quiet) return; if (c?.mark || c?.context !== live) { live = null; flag(); } });
+  t.ui.chosen.on?.((c) => { if (quiet) return; if (c?.mark) goOn = null; if (c?.mark || c?.context !== live) { live = null; flag(); } });
+  t.ui.text.on?.((c) => { if (c && goOn && c.mark !== goOn.mark) goOn = null; });
   landed = (slot) => { if (!slot) { live = null; flag(); } };
   // The thought let go unkept (Escape): the slot it was begun in is forgotten.
   t.ui.text.on?.((c) => { if (!c) setTimeout(() => { if (!t.ui.text.caret()) { const r = room(); if (r) begun.delete(r); } }, 50); });

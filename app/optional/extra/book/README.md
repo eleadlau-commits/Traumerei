@@ -143,9 +143,29 @@ room settings that redraw; since Book 0.5.0 the mode on `ui.chosen`, `ui.zoom.go
     previous paragraph.
   - Alt+Enter: split the paragraph at the caret. Backspace at its start: join it to the one
     before (never into a heading).
+  - Ctrl+Enter (or Shift+Enter): a new line inside the paragraph (verse, an address); Enter keeps
+    it. In a book it never starts a thought afresh elsewhere in the room, as the room's own
+    Ctrl+Enter does (that one landed out of the book, often out of sight).
   - Ctrl+Alt+H: this paragraph a heading, at the level of the one it sits under (a new one becomes
     a heading when Enter keeps it).
   - Ctrl+Shift+V: paste as paragraphs after this one.
+- **Writing inside a kept paragraph** (a triple-click, or the caret running on into it, `live.js`):
+  the lines under it make room as it grows, on its page and the pages under it (its page grows,
+  a facing page stays), and come back up as words go; the box keeps the paragraph's top, so it
+  never runs over the paragraph above. Enter keeps the words and the book is laid out again. The
+  room makes no room for a thought opened again (core gap 18), so the plugin moves what is drawn,
+  for as long as the words are written. Enter there goes on from that paragraph: the next words
+  are drawn under it and land right after it (the room would start them loose, under the last
+  page: core gap 19).
+- **The words always show while typing** (`live.js`): the room drew the paragraph being typed
+  again as it grew and kept painting a copy that was not on the canvas, so after a letter or two
+  nothing more showed until Enter (core gap 20); Book marks each box being written in, so the
+  room's new one always takes its place.
+- **Scrolling** (`scroll.js`, a room seen as Book or Book · blocks; the wheel alone still zooms,
+  a trackpad still moves around): Alt+wheel (Ctrl+Alt+wheel too) scrolls down and up;
+  Alt+Shift+wheel, or a sideways wheel with Alt, across (a spread, a grid, a strip of pages).
+  PageDown / PageUp: most of a screen down or up; Shift+PageDown / Shift+PageUp: across. The view
+  moves (`ui.zoom.go`), the zoom stays.
 - In every other mode, the book is a card as before (0.1): double-click opens it in the right dock.
 
 ## Book · blocks
@@ -224,7 +244,7 @@ units under the one above instead, to stay out of its way.
 
 ## How to check it works
 
-1. `python build.py test` (`app/core/api/tests/book-editor.test.js`, `book-blocks.test.js`, `book-nest.test.js`, `book-drag.test.js`, `book-slots.test.js`, `book-twin.test.js`, `book-headings.test.js`, `book-type.test.js`, `book-tree.test.js`, `book-word.test.js`, `book-clear.test.js`, `book.test.js`).
+1. `python build.py test` (`app/core/api/tests/book-editor.test.js`, `book-blocks.test.js`, `book-nest.test.js`, `book-drag.test.js`, `book-slots.test.js`, `book-twin.test.js`, `book-headings.test.js`, `book-type.test.js`, `book-tree.test.js`, `book-word.test.js`, `book-clear.test.js`, `book-live.test.js`, `book.test.js`).
 2. `python build.py pack-plugin book`, import `packed/book.traumplug` in Settings → Plugins, and
    open the sample `.traum` handed out with the stage: it opens on a room seen as Book.
 3. Choose a paragraph, type, Enter: it lands right after it. Ctrl+Alt+H on it: a heading, in the

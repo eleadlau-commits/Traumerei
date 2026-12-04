@@ -19,6 +19,8 @@ import { installEditor } from './editor.js';
 import { installDocks } from './docks.js';
 import { installZoom } from './zoom.js';
 import { installBlocks } from './blocks.js';
+import { installLive } from './live.js';
+import { installScroll } from './scroll.js';
 import { pageOf, SIZES, MARGINS } from './pages.js';
 import { RULE, typeOf } from './column.js';
 import { wordDoc, DOCX } from './word.js';
@@ -318,6 +320,8 @@ export function install(t) {
   const editor = installEditor(t);
   const zoom = installZoom(t, { layout: editor.layout, keep: (fn) => docks.keep(fn) }); // far off a shelf of pages; going there
   installBlocks(t); // Book · blocks, its sibling rule (blocks.js)
+  const live = installLive(t, { layout: editor.layout }); // writing in a kept paragraph: what follows makes room (live.js)
+  const scroll = installScroll(t); // Alt+wheel, PageDown: down and across the pages (scroll.js)
   const docks = installDocks(t, { exportMarkdown, exportWord, print, layout: editor.layout, bring: zoom.bring, regrid: zoom.regrid, retype: zoom.retype });
   // In the room's ⋯ More too, beside the room file's own Export: the room's first book.
   t.slots.formats.add({ id: 'book-docx', name: 'Book as a Word document (.docx)', accepts: () => false,
@@ -336,7 +340,7 @@ export function install(t) {
   t.links.on(redraw);
   t.gaps.on(redraw);
 
-  return { newBook, newChapter, take, openBook, exportWord, editor, docks, zoom };
+  return { newBook, newChapter, take, openBook, exportWord, editor, docks, zoom, live, scroll };
 }
 
 export default class Book extends Feature {
@@ -345,5 +349,5 @@ export default class Book extends Feature {
     if (!t) throw new Error('Needs the plugin API');
     this.api = install(t);
   }
-  stop() { this.api?.zoom?.stop(); this.api?.editor?.stop?.(); }
+  stop() { this.api?.zoom?.stop(); this.api?.editor?.stop?.(); this.api?.live?.stop?.(); this.api?.scroll?.stop?.(); }
 }
