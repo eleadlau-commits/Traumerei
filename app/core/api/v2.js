@@ -1052,6 +1052,8 @@ export function connect({ app, world, plugin, parts, lib = null, events = null, 
         // in its own app or shown in Explorer, and its hash; refused for any other path.
         show: (path, o = {}) => (files?.show ? files.show(String(path), o || {}).then(row) : Promise.resolve(row({ ok: false, reason: 'Files on this computer open only in the desktop app' }))),
         hash: (path) => (files?.hash ? files.hash(String(path)).then((h) => (h ? row(h) : null)) : Promise.resolve(null)),
+        // Since 1.1.7, the same paths: the file read again (a File with its `path`), nothing kept.
+        read: (path) => (files?.read ? files.read(String(path)) : Promise.resolve(null)),
       }),
       link: (url) => link(String(url)),
       roundTrip: (urlFor) => roundTrip(urlFor),

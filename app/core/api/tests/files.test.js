@@ -113,3 +113,17 @@ test('since 1.1.4, the desktop app picks through the shell: the File carries its
     assert.equal(await f.open('.pdf'), null);
   } finally { delete window.__TAURI_INTERNALS__; }
 });
+
+test('since 1.1.7, read(path) reads a file picked here again, as a File with its path, and nothing else (core gap 12)', async () => {
+  const f = seam([]);
+  assert.equal(await f.read('C:/a.txt'), null); // a browser
+  window.__TAURI_INTERNALS__ = { invoke: async (cmd, args) => {
+    if (cmd === 'read_picked') { if (args.path !== 'C:\\Books\\Walden.txt') throw 'only a file picked in this app can be reached'; return new Uint8Array([104, 105]).buffer; }
+    throw new Error(cmd);
+  } };
+  try {
+    const file = await f.read('C:\\Books\\Walden.txt');
+    assert.deepEqual([file.name, file.path, file.type, await file.text()], ['Walden.txt', 'C:\\Books\\Walden.txt', 'text/plain', 'hi']);
+    assert.equal(await f.read('C:\\Windows\\win.ini'), null);
+  } finally { delete window.__TAURI_INTERNALS__; }
+});
