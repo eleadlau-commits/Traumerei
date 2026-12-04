@@ -6,6 +6,7 @@ version with `python build.py release <version>`.
 
 | App | Plugin API | AI tasks | .traum file |
 |---|---|---|---|
+| 1.1.7 | 3 | 1 | traum/3 |
 | 1.1.6 | 3 | 1 | traum/3 |
 | 1.1.5 | 3 | 1 | traum/3 |
 | 1.1.4 | 3 | 1 | traum/3 |
@@ -17,6 +18,19 @@ version with `python build.py release <version>`.
 | 1.0.2 | 2 | 1 | traum/3 |
 | 1.0.1 | 2 | 1 | traum/3 |
 | 1.0.0 | 2 | — | traum/3 |
+
+## 1.1.7
+
+Core gaps 12, 18, 19 and 20 (`app/core/core-gaps.md`), each additive:
+
+- Writing inside a kept thought, in a room whose rule reads the draft: the words no longer stop
+  showing after a letter or two (a redraw kept the old box and painted a new one off the canvas).
+- Enter after writing inside a kept thought, in a rule with `land()` (a book): the next thought
+  goes on right after it, not loose under the last page.
+- `reads.marks.draft(context, { opened: true })` also gives a thought opened again
+  (`{ text, mark, height? }`), so a rule can make room for it as it grows; Manuscript does.
+- `ui.files.read(path)`: a file picked in the desktop app read again in a later session, with the
+  same reach as `show` and `hash`.
 
 ## 1.1.6
 
