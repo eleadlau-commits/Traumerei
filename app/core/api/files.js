@@ -44,6 +44,17 @@ const TYPES = { pdf: 'application/pdf', txt: 'text/plain', md: 'text/markdown', 
   png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml', epub: 'application/epub+zip' };
 const typeFor = (name) => TYPES[String(name).split('.').pop().toLowerCase()] || '';
 
+// A file the shell remembers, read through it (read_picked refuses any other path) as a File with
+// its path; null when refused or gone.
+async function fileAt(s, path, name) {
+  try {
+    const bytes = await s.invoke('read_picked', { path });
+    const file = new File([bytes instanceof ArrayBuffer ? bytes : new Uint8Array(bytes)], name, { type: typeFor(name) });
+    Object.defineProperty(file, 'path', { value: path, enumerable: true });
+    return file;
+  } catch { return null; }
+}
+
 // download(name, content, type): the browser's download; picker(accept): Folio's ui.filePicker.
 export function files({ download, picker }) {
   const pickers = new Map();
@@ -75,12 +86,16 @@ export function files({ download, picker }) {
       try { got = await s.invoke('pick_file', { accept: String(accept) }); } catch { return input(accept); } // an older shell: the webview's own dialog
       if (!got) return null;
       const [path, name] = got;
-      try {
-        const bytes = await s.invoke('read_picked', { path });
-        const file = new File([bytes instanceof ArrayBuffer ? bytes : new Uint8Array(bytes)], name, { type: typeFor(name) });
-        Object.defineProperty(file, 'path', { value: path, enumerable: true });
-        return file;
-      } catch { return null; }
+      return fileAt(s, path, name);
+    },
+    // Since 1.1.7, the same paths only: the file read again as a File (with its `path`), for a
+    // plugin that shows it again in a later session; the app keeps nothing of it. null in a
+    // browser, for a path refused, or a file gone.
+    async read(path) {
+      const s = shell();
+      if (!s) return null;
+      path = String(path);
+      return fileAt(s, path, path.split(/[\\/]/).pop());
     },
     // Since 1.1.4, the desktop app only, and only for a path open() handed out here (on this
     // computer, in any session): opens the file in its own app ({ page } is passed on where a
