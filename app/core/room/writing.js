@@ -422,7 +422,9 @@ export class Writing {
       const th = this.world.things[d.edit];
       if (th && !text.trim()) remove(this.world, d.edit);
       else if (th && (text !== th.text || JSON.stringify(look || null) !== JSON.stringify(th.spans || null))) update(this.world, d.edit, { text, spans: look });
-      if (this.writer.goOn && this.world.things[d.edit]) this.current[this.roomId] = d.edit;
+      // The next thought goes on from it, as from one just kept: for a rule that goes on from a
+      // thought, and (since 1.1.7, core gap 19) a simple rule with land(), so it is written after it.
+      if ((this.writer.goOn || this.ont.land) && this.world.things[d.edit]) this.current[this.roomId] = d.edit;
       else if (this.world.things[d.train]) this.current[this.roomId] = d.train;
       this.save();
       this.drawWorld();
