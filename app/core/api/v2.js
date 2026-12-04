@@ -125,8 +125,9 @@ export function kernel({ lib, world, events = null, gone = () => {}, floors = nu
     markdown: (id) => { const th = thing(id); if (!th) return ''; const text = model.thoughtText(w(), th); return th.spans ? lib.spans.markdown(text, th.spans, spanKinds?.()) : text; },
     search: (words, most) => rows(model.search(w(), words, most).map(markRow)),
     // The thought being written in a context (since 1.1.1), for a rule's arrange to leave room for
-    // it: { text, at?, after?, height? }, frozen, or null. Never a mark, never saved.
-    draft: (context) => lib.draft?.of(context) ?? null,
+    // it: { text, at?, after?, height? }, frozen, or null. Never a mark, never saved. With
+    // { opened: true } (since 1.1.7) also a thought opened again: { text, mark, height? }.
+    draft: (context, opts) => lib.draft?.of(context, opts) ?? null,
     make: ({ kind = 'line', content = '', in: context = null, at = {} } = {}) => {
       if (context == null && kind !== 'room') return refuse('A mark needs a context to be made in');
       if (kind === 'room' && at?.mode != null && !rules().includes(String(at.mode))) return refuse('No such mode'); // a room made with its mode (since 1.1.4)
@@ -681,9 +682,10 @@ export function simpleRule(rule, lib, ontologies = () => null, globals = () => n
       if (had && had.key === key) return had.map;
       const out = new Map(), own = units(w, room), ids = new Set(own.map((u) => u.id));
       let placed = [];
-      const asked = lib.draft?.reads?.() ?? 0;
+      const asked = lib.draft?.reads?.() ?? 0, askedOpened = lib.draft?.readsOpened?.() ?? 0;
       try { placed = rule.arrange(readsOver(lib, w, ontologies()), room, settingsIn(w, room)) || []; } catch (err) { console.warn(`Rule ${rule.id}: arrange failed`, err); }
       const usesDraft = (lib.draft?.reads?.() ?? 0) !== asked;
+      const usesOpened = (lib.draft?.readsOpened?.() ?? 0) !== askedOpened;
       // A row may give the unit's width and height (the room wraps the thought to them), and a
       // mark may have several rows, each a fragment with the lines it shows ({ lines: [from, to] }:
       // a paragraph that runs on to the next page).
@@ -708,11 +710,12 @@ export function simpleRule(rule, lib, ontologies = () => null, globals = () => n
       for (const u of own) if (!out.has(u.id)) out.set(u.id, { x: (i % 8) * 240, y: below + Math.floor(i++ / 8) * 140 });
       if (hand) for (const [id, p] of groups.spotsOf(w, room, rule.id)) if (out.has(id) && p && Number.isFinite(p.x)) { const q = out.get(id); out.set(id, { ...q, x: p.x, y: p.y, fragments: undefined }); }
       for (const q of out.values()) if (q.fragments) Object.freeze(q.fragments);
-      byRoom.set(room, { key: usesDraft && !had?.usesDraft ? keyOf(w, room) + `|${lib.draft?.key(room) ?? ''}` : key, map: out, usesDraft });
+      byRoom.set(room, { key: usesDraft && !had?.usesDraft ? keyOf(w, room) + `|${lib.draft?.key(room) ?? ''}` : key, map: out, usesDraft, usesOpened });
       return out;
     },
     point(w, room, id) { return this.layout(w, room).get(id) || null; },
     readsDraft: (w, room) => !!memo.get(w)?.get(room)?.usesDraft, // its arrange read the thought being written (the room lays it out again as the draft grows)
+    readsOpened: (w, room) => !!memo.get(w)?.get(room)?.usesOpened, // and a thought opened again (since 1.1.7): laid out again as it grows too
     banded(w, room) { return !!this.layout(w, room).banded; }, // some unit has words for a zoom band
     drop(w, room, id, x, y) {
       if (model.shut(w, room)) return;

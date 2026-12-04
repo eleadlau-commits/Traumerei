@@ -60,10 +60,12 @@ export class Writing {
 
   // The thought being written as a rule's reads see it (reads.marks.draft, since 1.1.1): its words,
   // where Add was asked, the mark it is written after, and its box's height. A thought opened
-  // again is a mark already: no draft.
+  // again is a mark already: its words, the mark and its box's height, for a rule that asks for
+  // it (draft.js, since 1.1.7).
   draftFor(context) {
     const d = this.draft;
-    if (!d || d.edit || context !== this.roomId || this.root.hidden) return null;
+    if (!d || context !== this.roomId || this.root.hidden) return null;
+    if (d.edit) return { text: this.input.value, mark: d.edit, ...(this.draftHeight ? { height: this.draftHeight } : {}) };
     return { text: this.input.value, ...(d.at ? { at: { x: d.x, y: d.y } } : {}), ...(d.near ? { after: d.near } : {}), ...(this.draftHeight ? { height: this.draftHeight } : {}) };
   }
 
@@ -94,15 +96,17 @@ export class Writing {
   }
 
   // When the draft's box grows or shrinks (the words wrap onto another line), a rule that read the
-  // draft lays the room out again, on the next frame.
+  // draft lays the room out again, on the next frame; for a thought opened again, a rule that read
+  // it as the draft (reads.marks.draft with { opened: true }, since 1.1.7).
   watchDraft(node) {
     if (typeof ResizeObserver !== 'function') return;
     this.draftWatch ||= new ResizeObserver((entries) => {
       const h = Math.round(entries[entries.length - 1]?.contentRect?.height || 0);
       if (!h || h === this.draftHeight) return;
       this.draftHeight = h;
-      if (this.draftFrame || !this.ont?.readsDraft?.(this.world, this.roomId)) return;
-      this.draftFrame = requestAnimationFrame(() => { this.draftFrame = 0; if (this.draft && !this.draft.edit) this.drawWorld(true); });
+      const reads = this.draft?.edit ? this.ont?.readsOpened : this.ont?.readsDraft;
+      if (this.draftFrame || !reads?.(this.world, this.roomId)) return;
+      this.draftFrame = requestAnimationFrame(() => { this.draftFrame = 0; if (this.draft) this.drawWorld(true); });
     });
     this.draftWatch.disconnect();
     this.draftWatch.observe(node);

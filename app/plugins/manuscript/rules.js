@@ -33,17 +33,19 @@ const byAt = (a, b) => a.at - b.at || (a.id < b.id ? -1 : 1);
 
 // The room laid out: rows for arrange, boxes for draw, and where each chapter's part of the column
 // runs ({ chapter, top, bottom, heading }) for land and drop. measure(text, width) → { height }.
-// The thought being written (reads.marks.draft) after a mark pushes what follows down by its box.
+// The thought being written (reads.marks.draft) after a mark pushes what follows down by its box;
+// a paragraph opened again to write in takes its box's height as it grows (since 1.1.7).
 export function lay(reads, context, settings = {}, measure = null) {
   const rows = [], boxes = [], spans = [];
   const all = reads.marks.in(context);
   const chapters = all.filter(isChapter);
   const top = chapters.filter((g) => !reads.links.holders(g.id).some((h) => isChapter(reads.marks.get(h)))).sort(byAt);
-  const draft = reads.marks.draft ? reads.marks.draft(context) : null;
+  const draft = reads.marks.draft ? reads.marks.draft(context, { opened: true }) : null;
   const seen = new Set(), placed = new Set();
   let y = 0;
   const para = (m) => {
-    const h = Math.max(LINE, measure ? measure(reads.marks.text(m.id) || ' ', COL)?.height || LINE : LINE);
+    const h = draft?.mark === m.id && draft.height ? Math.max(LINE, draft.height)
+      : Math.max(LINE, measure ? measure(reads.marks.text(m.id) || ' ', COL)?.height || LINE : LINE);
     rows.push({ mark: m.id, x: 0, y: y + h / 2, width: COL, align: 'start' });
     y += h + GAP;
     if (draft && draft.after === m.id) y += (draft.height || LINE) + GAP; // room for the words being written under it
