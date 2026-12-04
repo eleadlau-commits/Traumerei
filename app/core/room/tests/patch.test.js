@@ -42,3 +42,14 @@ test('nodes that moved are put back in the drawn order', () => {
   patchChildren(box, fresh('<i>3</i><i>1</i><i>2</i>'));
   assert.equal(box.innerHTML, '<i>3</i><i>1</i><i>2</i>');
 });
+
+test('the node being written in always goes in, even drawn exactly as before (core gap 20)', () => {
+  const box = div('<p data-thought="a">one</p><div class="room-float"><span class="room-draft">ab</span></div>');
+  const [a, oldFloat] = box.children;
+  const next = fresh('<p data-thought="a">one</p><div class="room-float"><span class="room-draft">ab</span></div>');
+  const live = next[1].firstChild;
+  patchChildren(box, next, 0, live);
+  assert.equal(box.children[0], a, 'the rest is kept');
+  assert.ok(box.children[1] !== oldFloat, 'the old box being written in goes');
+  assert.ok(box.contains(live), 'the box the room paints is the one on the canvas');
+});

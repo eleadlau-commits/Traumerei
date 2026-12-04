@@ -498,7 +498,7 @@ export class RoomView {
     this.drawnAt = this.drawnStamp?.(); // what it is drawn from (Room.js redrawSoon)
     reading(this.world, () => {
       const nodes = this.markBands(this.canvasNodes()); // with the words a rule gives a unit for a zoom band
-      if (patch) patchChildren(this.world$, nodes);
+      if (patch) patchChildren(this.world$, nodes, 0, this.draftEl); // the box being written in, just drawn, always goes in
       else this.world$.replaceChildren(...nodes);
       this.drawLinks(); // a plugin's links: lines, and a ↗ where the other end is elsewhere (linklayer.js)
       this.markPast();

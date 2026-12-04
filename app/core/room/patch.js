@@ -7,6 +7,9 @@
 // parent: the element whose children are the canvas; fresh: the nodes just drawn. The old nodes
 // that match are kept (with their listeners: a node is only kept when it is drawn the same, so
 // the same thing hears the same events); the rest go, and the new ones go in where they belong.
+// live: a fresh node the room goes on painting (the thought being written, since 1.1.7): the
+// fresh node holding it always goes in, even when an old one is drawn exactly the same, or the
+// room would paint a node that is not on the canvas and the words would stop showing (core gap 20).
 
 const LAYERS = new Set(['svg', 'g']);
 
@@ -21,13 +24,14 @@ function sameShell(a, b) {
 const keyOf = (n) => (n.nodeType === 1 ? n.outerHTML : `#${n.nodeType}:${n.nodeValue}`);
 
 // Returns how many nodes were put in new (for tests and for the speed check's curiosity).
-export function patchChildren(parent, fresh, depth = 0) {
+export function patchChildren(parent, fresh, depth = 0, live = null) {
   const old = [...parent.childNodes];
   const pool = new Map();
   for (const n of old) { const k = keyOf(n); const list = pool.get(k); if (list) list.push(n); else pool.set(k, [n]); }
   let placed = 0;
   const kept = new Set();
   const want = fresh.map((n, i) => {
+    if (live && n.nodeType === 1 && n.contains(live)) { placed++; return n; }
     const list = pool.get(keyOf(n));
     if (list?.length) { const o = list.shift(); kept.add(o); return o; }
     // A layer drawn with a few lines changed: keep the layer, patch its lines.
@@ -36,7 +40,7 @@ export function patchChildren(parent, fresh, depth = 0) {
       const same = pool.get(keyOf(o)); // (it can no longer stand in for a later node)
       if (same) same.splice(same.indexOf(o), 1);
       kept.add(o);
-      placed += patchChildren(o, [...n.childNodes], depth + 1);
+      placed += patchChildren(o, [...n.childNodes], depth + 1, live);
       return o;
     }
     placed++;
