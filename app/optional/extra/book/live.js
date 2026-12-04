@@ -129,8 +129,17 @@ export function installLive(t, { layout }) {
   const mark = () => {
     for (const n of document.querySelectorAll(`.room[data-mode="${RULE}"] .room-draft:not([data-book-drawn])`)) n.setAttribute('data-book-drawn', '');
   };
+  // Watched only while words are being written in a room seen as Book: the box appears with the
+  // first key (heard here, marked at once), and every drawing after that is caught as it lands.
   const seen = typeof MutationObserver === 'function' ? new MutationObserver(mark) : null;
-  seen?.observe(document.body, { childList: true, subtree: true });
-  const offMark = t.ui.text.on?.(mark);
-  return { stop() { undo(); cancelAnimationFrame(frame); off?.(); offMark?.(); seen?.disconnect(); } };
+  let watching = false;
+  const offMark = t.ui.text.on?.((c) => {
+    const r = c ? room() : null;
+    const on = !!r && t.marks.get(r)?.mode === RULE;
+    if (on) mark();
+    if (on === watching || !seen) return;
+    watching = on;
+    if (on) seen.observe(document.body, { childList: true, subtree: true }); else seen.disconnect();
+  });
+  return { stop() { undo(); cancelAnimationFrame(frame); off?.(); offMark?.(); seen?.disconnect(); watching = false; } };
 }
